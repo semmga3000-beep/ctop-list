@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Стоп-тильт — дневник матчей</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0f1220;color:#eef;font:16px/1.45 -apple-system,system-ui,sans-serif;padding:16px 16px 48px}
+main{max-width:480px;margin:auto}
+h1{font-size:24px;margin:4px 0}h2{font-size:17px;margin:0 0 8px}
+.m{color:#9aa0c0;font-size:14px}
+.card{background:#1a1f36;border-radius:16px;padding:14px;margin-top:14px}
+button,input,select,textarea{font:inherit;border-radius:12px;border:0;padding:12px;width:100%}
+input,select,textarea{background:#0f1220;color:#eef;border:1px solid #333a5c;font-size:16px}
+button{background:#333a5c;color:#fff;font-weight:600;cursor:pointer;margin-top:8px}
+.big{display:flex;gap:10px}.big button{height:96px;font-size:20px}
+.w{background:#178a50}.l{background:#c23b4a}
+#stop{display:none;background:#7a2430}
+#timer{font-size:44px;font-weight:800;text-align:center}
+.row{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #2a3052}
+.row:last-child{border:0}
+#msg,#bmsg{min-height:1.4em;color:#ffd166;margin-top:8px}
+</style>
+</head>
+<body><main>
+<h1>🧊 Стоп-тильт</h1>
+<div class="m">Отмечай матчи — увидишь, когда ты начинаешь сливать.</div>
+<div class="m" id="status"></div>
+
+<div class="card" id="stop">
+  <h2>✋ Пора передохнуть</h2>
+  <div id="stopText"></div>
+  <div id="timer">10:00</div>
+  <button id="skip">Закрыть перерыв</button>
+</div>
+
+<div class="card">
+  <label class="m" for="game">Игра или режим</label>
+  <input id="game" maxlength="30" placeholder="Например: рейтинг">
+  <div class="big">
+    <button class="w" id="win">Победа</button>
+    <button class="l" id="lose">Поражение</button>
+  </div>
+  <button id="undo">Отменить последний матч</button>
+  <label class="m" for="limit">Звать на перерыв после поражений подряд:</label>
+  <select id="limit"><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
+</div>
+
+<div class="card"><h2>Сегодняшняя сессия</h2><div id="now"></div></div>
+<div class="card"><h2>Разбор</h2><div id="stats"></div></div>
+
+<div class="card" id="keyCard">
+  <h2>🔑 Ключ на 30 дней</h2>
+  <input id="key" placeholder="ST-XXXX-XXXX-XXXX" autocapitalize="characters" autocorrect="off" spellcheck="false">
+  <button id="act">Включить</button>
+  <div id="msg"></div>
+</div>
+
+<div class="card">
+  <h2>Копия записей</h2>
+  <div class="m">Safari может стереть записи. Иногда копируй их в «Заметки».</div>
+  <textarea id="backup" rows="3" placeholder="Здесь появится копия. Сюда же вставь старую, чтобы вернуть."></textarea>
+  <button id="save">Скопировать копию</button>
+  <button id="load">Вернуть из копии</button>
+  <div id="bmsg"></div>
+</div>
+</main>
+<script>
+"use strict";
+const HASHES=["f626afa182ffe3466b7cde6713c40db8a936bfc883be1cf128c21f7ccd8ef110", "a314e4a38aae65e2e880cc910b7ac0dde1f4ae51649319d4b7ea682985c09c0c", "7fc38c9bcb78fb86e74e9252120f55ea429367b16fc6623fe143d5217dc7ce7f", "eb4be91307f1c759fdf94a4a356091615f21af7e807db61076542715efc158b8", "41cdc908d94e2778fdf1594e2db4b0fde06d5833964b0aee5ce981a06f499168", "a004297c5b75f743ccd91325f82d0dd08eb6a0a7e3e685b8fe0c4cbfbf62f42a", "ab690fb43e0ac11bead461c3d5072b23a649aef44823dc386c0a8d96b5aea26b", "e5f713a944a806c8e2cb69eb8b14fd2e3bcd003d8e294d3be57682adabe987a7", "f4155f047ed727c7b1da3660bf997945e186c2fbd2f84a4b36c6ce6a54e179cb", "a419dec12acdabaa8b07b9903286634c705571af92c0abf1aa3ddbee94041eb6", "a8db27c8da156efc3b073733ed47f838a890cfa51826d9e4fe75dd9cde4f57c3", "32c4ba09911408245b0432cc98181fe846991edd268dbd51741f5dac122e3741", "221f6eb43f40fd0ec69ae274019287e4f43318ca3302c06dfb636823167d2a10", "83595bd45c61c8135d5475e08a4e146812962d71a1cb2e812fac1755b09fae66", "d8e316c2f5464af320bdbd5b4e63e7568fadb333d60c8024175f544af8c12116", "d9960ec47ec68ad38f916606d0463248b498208233e3dc8d02ead8897c64af58", "0beefb6aa148c3bfd4de818d31e615a1c3ada5554445099b6a0f1b404b5cc967", "7a17a9219866da7af68948748a63c44c8c84d31a468d32ead200bc37534689e3", "031113c4b15b2d78f0b8bf6df8b658cab78ed552ec1f6503e9ac3d824ac09abb", "41b379d71f06b6bb292cb3a095cf2135623ed1f44446916b098508f5cab9ac15", "3d52838c2c3b6a9d3990fc3d65d6af381a98b98421cac68880dd6a59d1d72607", "a85b74cca3c95d1bbe103ae67899d1c96356815e31c708461faedef8eb94eb39", "8e5f415cae78177ac55063f9d206afad13d9b577ecddfdb672bcedb13ea96645", "89f2cd75c58e7d4bec4664b377dd0aa6851b89fa50e53073da00ed8ebc9ee566", "122a7bbef8a89a48178c46ea50ec238a675954d55ee3c19407bcc4c7b625e88d", "a961e6b1a55c30c982086665ca2ebcb324c68a915f4d6f5a624ac00b152bc58f", "1e8d1e529cc16f2b0797c32a04cbd4ed432d3e32b6c0f34c0e6130e824bc0ee5", "ea584862f8974b1c23c35dc869d0812ad44516264f955bc3d63329fe385738ad", "7722689ca0696ba7e1308355ad823f7f9a872902fea3951a6a0b95a46e1be4b3", "16cdcf207fcebd5d8f4cf9fd0fa482e99e05b4467bb765bee3d171f02c93575d", "efa9d1ec52c4b7ff87eebeff192ce428591ea42641d350e89221c4df6fb88b86", "a4d346aa3f94bfba22370c0ebb97a2aebfc47b8f32df4027d4748df196da7a27", "b4da7d7745852ede8a4c6756bc2c9700e167288b46f229ccd450c7d512278017", "7b886891dba343f4101b34502e73215d45ab830ded9e0bcc1e80a241de79a67b", "fcd6eac0a5e9130e9be022fada2dbb63b7ba77ca908153b22ff2047535399660", "710ea3e371b96d73b6d8bc4ccd0b9a9e26bfc8a669ce29300de2cb23ec41963a", "8e8b3c23cc6d9019abd310239598e5e2905673bb81b7f5f4a21ce6bafe7c4b84", "cc759804950e8653270e7b2187c6eb8ca086eccaca0996ccfb14ca68a5f9b9b2", "a94978ad2f267fff2f296654e5fb8c61837ee344e3129e7b3cba90aa6eec4e4f", "3e9bb6d3a07115cc5db12fa63e0ca60472c2123099f1491d886d7bb01c7dc7c4", "722ba9d4ed60aa649e7ec3c46f59e75bad87451660c2a6fb843b77b1740b8de3", "d303a7a16b788f7730062bc7f03a62f503639e322918e89856f9541ce31bfd03", "1a3845c5ac8d426267650ee1b737d0193bcfe8f13200e68ea1a2d1c99fc879da", "dac1cd6c63dde671ad680933192f13a1278614d52267fdf8818eb77dc825c17b", "5f435dabb990b6e8249726201c71f356e67fd40b582dfe92d064303020bbd8e7", "acaccc03d54240883f5f128198ce29a4ea57a5696d3d7b1affe22d089d710106", "db8cac7919cff147bfbb50bc1512b3a280d7f3c24fec40f91b711bbacb6cfeae", "63f0a51061700082f6babdb1acb8fdaba78bbce63d8b59bb3470a0aba343b540", "d8e5accb666b74d14c10977d9e66548cc6e459c28070c44e9268e229af5e04d2", "4a64ba301c0fbfe86f14873629d11a18c9d70a727f86c8e2740943723914331c", "841c54fcc077556cb4bbe281d9ad68633e1832b2d25894955c1bf4e655cbc50c", "48b9a2c7afc0b13199dbb12dda5ebe5e8cedaee399e18d28a106412313c6b827", "b5a81f4c0b9d800d33c9e20f41ecebfbf9d4c33c60579c9d180e6d8478952c35", "8dbdf22864b9127ec18f3bc324ebcb7452023242b901f1118b1dc1b60add0b33", "92f6f190a27b81c81d633e61ae5d75fef72edf3388aa40f97280baafc0e2bac9", "4692abe2164a247507727b1106d7c43f9252d3521bdad4ae5c9a5a88b4eb0c08", "cdd8400bd0d6be4a36aab2d11fda709a540af4fadc2bd1e37ada192ddf58c63c", "66ad74206b5f0284c0a4627b1c51beeac8e3cd3895da193fd8427202a2e3aea5", "1bbd3e737ec88ed4279811c071022b0c8777fcf943384bb1b5406c5f1dd90cfb", "966e6b01cb956e8e09f072e3af0194a96ee132d44e9633b072453d303d26db5f"];
+const FREE=10, DAYS=30, DAY=864e5, GAP=36e5;
+const $=id=>document.getElementById(id);
+const mem={};
+function get(k,d){try{const v=localStorage.getItem('st_'+k);return v===null?(k in mem?mem[k]:d):JSON.parse(v)}catch(e){return k in mem?mem[k]:d}}
+function set(k,v){mem[k]=v;try{localStorage.setItem('st_'+k,JSON.stringify(v))}catch(e){}}
+const valid=a=>Array.isArray(a)?a.filter(m=>m&&Number.isFinite(m.t)&&(m.w===0||m.w===1)).map(m=>({t:m.t,w:m.w,g:String(m.g||'').slice(0,30)})).sort((x,y)=>x.t-y.t):[];
+let list=valid(get('list',[]));
+
+function until(){const s=get('sub',null);return s&&HASHES.includes(s.h)?s.at+DAYS*DAY:0}
+const active=()=>Date.now()<until();
+const used=()=>get('used',0);
+const canAdd=()=>active()||used()<FREE;
+
+function sessions(a){const r=[];a.forEach(m=>{const s=r[r.length-1];if(s&&m.t-s[s.length-1].t<GAP)s.push(m);else r.push([m])});return r}
+function lossStreak(s){let n=0;for(let i=s.length-1;i>=0&&!s[i].w;i--)n++;return n}
+const pct=a=>Math.round(a.filter(m=>m.w).length/a.length*100)+'%';
+
+function rows(box,pairs){box.textContent='';pairs.forEach(([a,b])=>{const d=document.createElement('div');d.className='row';const x=document.createElement('span'),y=document.createElement('b');x.textContent=a;y.textContent=b;d.append(x,y);box.append(d)})}
+const line=a=>a.length?(a.length<5?'мало данных ('+a.length+' из 5)':pct(a)+' побед из '+a.length):'пока пусто';
+
+function render(){
+  const all=sessions(list), last=all[all.length-1];
+  const cur=last&&Date.now()-last[last.length-1].t<GAP?last:[];
+  rows($('now'),cur.length?[['Матчей',cur.length],['Побед',cur.filter(m=>m.w).length],['Поражений подряд',lossStreak(cur)]]:[['Матчей пока нет','—']]);
+
+  const first=[],mid=[],late=[],afterW=[],afterL=[],day={'Утро (6–12)':[],'День (12–18)':[],'Вечер (18–24)':[],'Ночь (0–6)':[]},games={};
+  all.forEach(s=>s.forEach((m,i)=>{
+    (i<3?first:i<6?mid:late).push(m);
+    if(i)(s[i-1].w?afterW:afterL).push(m);
+    const h=new Date(m.t).getHours();
+    day[h<6?'Ночь (0–6)':h<12?'Утро (6–12)':h<18?'День (12–18)':'Вечер (18–24)'].push(m);
+    if(m.g){(games['• '+m.g]=games['• '+m.g]||[]).push(m)}
+  }));
+  const p=[['Всего',line(list)],['1–3 матч сессии',line(first)],['4–6 матч',line(mid)],['7-й и дальше',line(late)],['После победы',line(afterW)],['После поражения',line(afterL)]];
+  Object.entries(day).forEach(([k,v])=>{if(v.length)p.push([k,line(v)])});
+  Object.entries(games).forEach(([k,v])=>p.push([k,line(v)]));
+  rows($('stats'),p);
+
+  const u=until();
+  $('status').textContent=active()?'✅ Подписка до '+new Date(u).toLocaleDateString('ru-RU'):u?'Подписка закончилась. Записи сохранены.':'Бесплатно: осталось '+Math.max(0,FREE-used())+' из '+FREE+' матчей';
+  $('keyCard').style.display=active()&&u-Date.now()>3*DAY?'none':'block';
+}
+
+let tick;
+function rest(n){
+  const end=Date.now()+6e5;set('rest',{end,n});showRest();
+}
+function showRest(){
+  const r=get('rest',null);clearInterval(tick);
+  if(!r||Date.now()>=r.end){$('stop').style.display='none';return}
+  $('stop').style.display='block';
+  $('stopText').textContent='Поражений подряд: '+r.n+'. Встань, попей воды, отойди от экрана.';
+  const f=()=>{const s=Math.max(0,Math.ceil((r.end-Date.now())/1000));$('timer').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(!s){clearInterval(tick);$('stopText').textContent='Перерыв окончен. Можно играть.'}};
+  f();tick=setInterval(f,500);
+}
+
+function add(w){
+  if(!canAdd()){$('msg').textContent='Бесплатные матчи закончились. Введи ключ.';$('keyCard').scrollIntoView({behavior:'smooth'});return}
+  list.push({t:Date.now(),w,g:$('game').value.trim()});
+  set('list',list);
+  if(!active())set('used',used()+1);
+  if(!w){const s=sessions(list).pop(),n=lossStreak(s);if(n>=+$('limit').value)rest(n)}
+  render();
+}
+$('win').onclick=()=>add(1);
+$('lose').onclick=()=>add(0);
+$('undo').onclick=()=>{list.pop();set('list',list);set('rest',null);showRest();render()};
+$('skip').onclick=()=>{set('rest',null);showRest()};
+$('game').value=get('game','');$('game').onchange=e=>set('game',e.target.value);
+$('limit').value=get('limit','3');$('limit').onchange=e=>set('limit',e.target.value);
+
+$('act').onclick=async()=>{
+  const k=$('key').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  const norm=k.length===14?'ST-'+k.slice(2).match(/.{4}/g).join('-'):'';
+  if(!window.crypto||!crypto.subtle){$('msg').textContent='Открой сайт по ссылке https в Safari.';return}
+  const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(norm));
+  const h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+  if(!HASHES.includes(h)){$('msg').textContent='Ключ не подошёл. Проверь буквы.';return}
+  const done=get('keys',{});
+  const at=done[h]||Date.now();
+  if(Date.now()>=at+DAYS*DAY){$('msg').textContent='Срок этого ключа уже закончился.';return}
+  const s=get('sub',null);
+  if(s&&s.h!==h&&active()){$('msg').textContent='Подписка ещё действует. Введи новый ключ, когда она закончится.';return}
+  done[h]=at;set('keys',done);set('sub',{h,at});
+  $('key').value='';$('msg').textContent='Готово, подписка включена.';render();
+};
+$('save').onclick=async()=>{
+  const t=JSON.stringify(list);$('backup').value=t;
+  try{await navigator.clipboard.writeText(t);$('bmsg').textContent='Скопировано. Вставь в «Заметки».'}
+  catch(e){$('backup').select();$('bmsg').textContent='Выдели текст и скопируй.'}
+};
+$('load').onclick=()=>{
+  let a=[];try{a=valid(JSON.parse($('backup').value))}catch(e){}
+  if(!a.length){$('bmsg').textContent='Это не копия записей.';return}
+  const map=new Map([...list,...a].map(m=>[m.t,m]));
+  list=valid([...map.values()]);set('list',list);$('bmsg').textContent='Записи вернулись.';render();
+};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){showRest();render()}});
+render();showRest();
+</script>
+</body>
+</html>
